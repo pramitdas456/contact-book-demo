@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Contact Book — UI Demo (Accessible Modals)</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0f172a;
+    --card: #0b1220;
+    --muted: #9aa4b2;
+    --text: #e6eef6;
+    --accent: #60a5fa;
+    --accent-2: #f6b267;
+    --success: #34d399;
+    --danger: #fb7185;
+    --glass: rgba(255,255,255,0.03);
+    --radius: 12px;
+    --glass-2: rgba(255,255,255,0.02);
+  }
+  body.light{
+    --bg: #f6fafc;
+    --card: #ffffff;
+    --muted: #566271;
+    --text: #0b1220;
+    --accent: #2563eb;
+    --accent-2: #f59e0b;
+    --glass: rgba(11,18,32,0.03);
+    --glass-2: rgba(11,18,32,0.02);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    min-height:100%;
+    font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+    background: linear-gradient(180deg, var(--bg) 0%, #071029 100%);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding:28px;
+  }
+
+  .app { max-width:1200px; margin:0 auto; background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent); border-radius:16px; padding:18px; box-shadow: 0 10px 30px rgba(2,6,23,0.6); display:grid; gap:16px; grid-template-columns: 260px 1fr 320px; align-items:start; }
+
+  header.app-header{ grid-column:1 / -1; display:flex; gap:12px; align-items:center; justify-content:space-between; padding:8px 6px; }
+  .brand{ display:flex; gap:12px; align-items:center; }
+  .logo{ width:40px; height:40px; border-radius:10px; background:linear-gradient(135deg,var(--accent),var(--accent-2)); display:flex; align-items:center; justify-content:center; font-weight:700; color:white; font-size:18px; box-shadow: 0 6px 18px rgba(7,10,20,0.5); }
+  h1{ font-size:18px; margin:0 }
+  .controls{ display:flex; gap:8px; align-items:center }
+
+  /* Sidebar (Groups) */
+  .sidebar{ background:linear-gradient(180deg,var(--glass),var(--glass-2)); border-radius:var(--radius); padding:14px; min-height:420px; border:1px solid rgba(255,255,255,0.03); }
+  .sidebar h3{ margin:0 0 8px 0; font-size:14px; color:var(--muted) }
+  .groups-list{ display:flex; flex-direction:column; gap:8px; margin-top:8px }
+  .group-row{ display:flex; justify-content:space-between; align-items:center; padding:8px; border-radius:10px; background:transparent; border:1px solid transparent; cursor:default; color:var(--text); gap:8px; }
+  .group-row:hover{ background:rgba(255,255,255,0.02) }
+  .group-item{ display:flex; gap:8px; align-items:center; flex:1; cursor:pointer; }
+  .group-item.active{ background:linear-gradient(90deg, rgba(96,165,250,0.12), rgba(246,178,103,0.06)); box-shadow:0 6px 14px rgba(96,165,250,0.06) }
+  .group-controls{ display:flex; gap:6px; align-items:center; margin-left:6px }
+  .group-controls button{ padding:6px 8px; border-radius:8px; border:none; cursor:pointer; font-size:12px; }
+
+  .add-group-btn{ display:inline-flex; gap:8px; align-items:center; padding:8px 10px; border-radius:10px; background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:#071029; font-weight:600; border:none; cursor:pointer }
+
+  /* Center (Contacts & Search) */
+  .panel{ background:linear-gradient(180deg,var(--glass),transparent); border-radius:var(--radius); padding:16px; min-height:420px; border:1px solid rgba(255,255,255,0.03); }
+  .search-row{ display:flex; gap:12px; align-items:center; margin-bottom:14px }
+  .search-input{ flex:1; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.04); background:transparent; color:var(--text); outline:none; font-size:14px; }
+  .btn { padding:10px 12px; border-radius:10px; border:none; cursor:pointer; font-weight:600; background:var(--accent); color:#07203a; }
+  .btn.ghost{ background:transparent; color:var(--text); border:1px solid rgba(255,255,255,0.04) }
+
+  .contacts-grid{ display:grid; gap:10px; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)) }
+  .contact-card{ background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent); padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,0.03); display:flex; gap:12px; align-items:center; }
+  .avatar{ width:52px; height:52px; border-radius:12px; background:linear-gradient(135deg,var(--accent),var(--accent-2)); display:inline-flex; align-items:center; justify-content:center; font-weight:700; color:white; }
+  .card-body{ flex:1 }
+  .name{ font-weight:700; font-size:15px }
+  .meta{ font-size:13px; color:var(--muted); margin-top:6px }
+  .card-actions{ display:flex; gap:8px; margin-left:auto }
+
+  /* Right column: detail / groups manager / settings */
+  .rightcol{ background:linear-gradient(180deg,var(--glass),transparent); border-radius:var(--radius); padding:12px; border:1px solid rgba(255,255,255,0.03); min-height:420px }
+  .section-title{ font-size:13px; color:var(--muted); margin:0 0 8px 0 }
+
+  /* Forms / modal-like area */
+  .form{ display:flex; flex-direction:column; gap:10px }
+  label{ font-size:13px; color:var(--muted) }
+  input[type="text"], input[type="email"], select, textarea{
+    padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.04); background:transparent; color:var(--text); outline:none;
+  }
+  textarea{ resize:vertical; min-height:80px }
+
+  .muted{ color:var(--muted); font-size:13px }
+  .pill{ background:rgba(255,255,255,0.03); padding:6px 8px; border-radius:8px; font-size:13px }
+  .flex{ display:flex; gap:8px; align-items:center }
+
+  footer.app-footer{ grid-column:1 / -1; display:flex; justify-content:space-between; align-items:center; padding:8px 6px; margin-top:6px; color:var(--muted) }
+  .small{ font-size:12px; color:var(--muted) }
+
+  /* Modal and animations */
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes modalOut {
+    from { opacity: 1; transform: translateY(0) scale(1); }
+    to   { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  }
+  .modal-backdrop{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(2,6,23,0.6); z-index:1200; transition: opacity 180ms ease; }
+  .modal-backdrop.show{ display:flex; }
+  .modal{
+    width:520px; max-width:94%; background:var(--card); border-radius:12px; padding:18px; box-shadow:0 12px 40px rgba(2,6,23,0.7); border:1px solid rgba(255,255,255,0.04); color:var(--text);
+    animation: modalIn 210ms cubic-bezier(.2,.9,.3,1) both;
+  }
+  .modal.closing { animation: modalOut 160ms cubic-bezier(.2,.9,.3,1) both; }
+
+  .modal h2{ margin:0 0 10px 0; font-size:18px }
+  .modal .row{ display:flex; gap:8px }
+  .modal .actions{ display:flex; gap:8px; justify-content:flex-end; margin-top:10px }
+
+  /* responsive */
+  @media (max-width:980px){
+    .app{ grid-template-columns: 1fr; padding:14px }
+    .rightcol{ order:3 }
+    .sidebar{ order:1 }
+  }
+</style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Contact Book App">
+    <header class="app-header" aria-hidden="false">
+      <div class="brand">
+        <div class="logo">CB</div>
+        <div>
+          <h1>Contact Book</h1>
+          <div class="muted">Search • Groups • Fast</div>
+        </div>
+      </div>
+
+      <div class="controls" role="toolbar" aria-label="Main Controls">
+        <button id="themeBtn" class="btn ghost" title="Toggle theme">Toggle Theme</button>
+        <button id="exportBtn" class="btn ghost" title="Export contacts">Export</button>
+        <button id="importBtn" class="btn ghost" title="Import contacts">Import</button>
+        <button id="addContactBtn" class="btn">+ Add Contact</button>
+      </div>
+    </header>
+
+    <!-- Left: Groups -->
+    <aside class="sidebar" aria-label="Groups" id="groupsPanel">
+      <h3>Groups</h3>
+      <div id="groupsList" class="groups-list" role="list"></div>
+      <div style="margin-top:12px; display:flex; gap:8px; align-items:center">
+        <input id="quickGroupName" type="text" placeholder="New group name" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text)">
+        <button id="createGroupQuick" class="add-group-btn">+ Create Group</button>
+      </div>
+    </aside>
+
+    <!-- Center: Contacts -->
+    <main class="panel" aria-label="Contacts">
+      <div class="search-row">
+        <input id="searchInput" class="search-input" type="text" placeholder="Search by name, phone, group or note" aria-label="Search contacts">
+        <select id="sortSelect" class="search-input" style="max-width:160px">
+          <option value="name" style="color: #07203a;">Sort: Name</option>
+          <option value="recent" style="color: #07203a;">Sort: Recent</option>
+        </select>
+        <button id="clearBtn" class="btn ghost">Clear</button>
+      </div>
+
+      <div id="contactsGrid" class="contacts-grid" aria-live="polite"></div>
+      <div id="emptyState" class="muted" style="margin-top:12px;display:none">No contacts found. Try adding your first contact.</div>
+    </main>
+
+    <!-- Right: Group manager / settings -->
+    <aside class="rightcol" aria-label="Details & settings">
+      <div>
+        <div class="section-title"><b>Selected Contact</b></div>
+        <div id="selectedDetail" class="muted">No contact selected — click a contact to view details.</div>
+      </div>
+
+      <hr style="border:none;margin:12px 0;border-top:1px solid rgba(255,255,255,0.03)">
+
+      <div style="margin-top:8px">
+        <div class="section-title"><b>Group Manager</b></div>
+        <div id="groupManager" class="form">
+          <input id="groupNameInput" type="text" placeholder="New group name">
+          <div class="flex">
+            <button id="createGroupBtn" class="btn">Create</button>
+            <button id="refreshBtn" class="btn ghost">Refresh</button>
+          </div>
+        </div>
+      </div>
+
+      <hr style="border:none;margin:12px 0;border-top:1px solid rgba(255,255,255,0.03)">
+
+      <div>
+        <div class="section-title"><b>Settings</b></div>
+        <div class="form">
+          <label class="muted">Theme</label>
+          <div class="flex">
+            <button id="lightTheme" class="btn ghost">Light</button>
+            <button id="darkTheme" class="btn ghost">Dark</button>
+          </div>
+
+          <label class="muted" style="margin-top:8px">Data</label>
+          <div class="flex">
+            <button id="exportAll" class="btn ghost">Export JSON</button>
+            <button id="importAll" class="btn ghost">Import JSON</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <footer class="app-footer">
+      <div class="small">Made for demo — Contact Book UI</div>
+      <div class="small">Tip: Try search "john" or create a group</div>
+    </footer>
+  </div>
+
+  <!-- Contact Modal -->
+  <div id="contactModalBackdrop" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="contactModalTitle">
+      <h2 id="contactModalTitle">Add Contact</h2>
+      <form id="contactForm">
+        <input type="hidden" id="contactId">
+        <div style="display:flex;gap:8px">
+          <div style="flex:1"><label class="muted">Name</label><input id="contactName" type="text" required></div>
+          <div style="width:160px"><label class="muted">Phone</label><input id="contactPhone" type="text"></div>
+        </div>
+        <label class="muted">Email</label>
+        <input id="contactEmail" type="email">
+        <label class="muted">Group</label>
+        <select id="contactGroup"></select>
+        <label class="muted">Note</label>
+        <textarea id="contactNote"></textarea>
+
+        <div class="actions">
+          <button type="button" id="contactCancel" class="btn ghost">Cancel</button>
+          <button type="submit" class="btn">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Group Edit Modal -->
+  <div id="groupModalBackdrop" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="groupModalTitle">
+      <h2 id="groupModalTitle">Edit Group</h2>
+      <form id="groupForm">
+        <input type="hidden" id="groupEditId">
+        <label class="muted">Group name</label>
+        <input id="groupEditName" type="text" required>
+        <div class="actions">
+          <button type="button" id="groupCancel" class="btn ghost">Cancel</button>
+          <button type="submit" class="btn">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script>
+/* Accessible focus-trapped modal utilities + demo app logic */
+
+/* ---------- Modal utilities (reusable) ---------- */
+function getFocusable(container){
+  const focusable = 'a[href], area[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  return Array.from(container.querySelectorAll(focusable)).filter(el => el.offsetParent !== null);
+}
+
+function openModal(backdropEl){
+  if(!backdropEl) return;
+  const modalEl = backdropEl.querySelector('.modal');
+  // Save previous focus
+  backdropEl.__previouslyFocused = document.activeElement;
+  backdropEl.classList.add('show');
+  backdropEl.setAttribute('aria-hidden','false');
+  modalEl.classList.remove('closing');
+
+  // small delay to allow animation frame then focus
+  window.requestAnimationFrame(()=>{
+    const focusables = getFocusable(modalEl);
+    if(focusables.length) focusables[0].focus();
+    else modalEl.focus();
+  });
+
+  // trap focus
+  backdropEl.__trapHandler = function(e){
+    if(e.key === 'Tab'){
+      const focusables = getFocusable(modalEl);
+      if(focusables.length === 0){ e.preventDefault(); return; }
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if(e.shiftKey){
+        if(document.activeElement === first || modalEl === document.activeElement){
+          e.preventDefault();
+          last.focus();
+        }
+      } else {
+        if(document.activeElement === last){
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    } else if(e.key === 'Escape'){
+      // close on Escape
+      e.preventDefault();
+      closeModal(backdropEl);
+    }
+  };
+
+  document.addEventListener('keydown', backdropEl.__trapHandler);
+
+  // clicking backdrop closes
+  backdropEl.addEventListener('mousedown', backdropEl.__backdropClick = function(ev){
+    // close only when clicking directly on backdrop (not inside modal)
+    if(ev.target === backdropEl) closeModal(backdropEl);
+  });
+}
+
+function closeModal(backdropEl){
+  if(!backdropEl) return;
+  const modalEl = backdropEl.querySelector('.modal');
+  // Add closing animation class
+  modalEl.classList.add('closing');
+
+  // wait for animation then hide
+  const onEnd = ()=>{
+    backdropEl.classList.remove('show');
+    backdropEl.setAttribute('aria-hidden','true');
+    modalEl.classList.remove('closing');
+    // restore focus
+    const prev = backdropEl.__previouslyFocused;
+    if(prev && typeof prev.focus === 'function') prev.focus();
+    // cleanup listeners
+    if(backdropEl.__trapHandler) document.removeEventListener('keydown', backdropEl.__trapHandler);
+    if(backdropEl.__backdropClick) backdropEl.removeEventListener('mousedown', backdropEl.__backdropClick);
+    backdropEl.__trapHandler = null;
+    backdropEl.__backdropClick = null;
+    backdropEl.__previouslyFocused = null;
+    modalEl.removeEventListener('animationend', onEnd);
+  };
+  modalEl.addEventListener('animationend', onEnd);
+  // fallback timeout in case animationend doesn't fire
+  setTimeout(onEnd, 300);
+}
+
+/* ---------- Demo app data & helpers ---------- */
+const STORAGE_KEY = 'cb_demo_v1';
+let state = { contacts: [], groups: [] };
+
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function loadState(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(raw){
+    try{ state = JSON.parse(raw) } catch(e){ console.warn('bad storage', e); seedDemo(); }
+  } else seedDemo();
+}
+function seedDemo(){
+  state = {
+    groups: [{id:'g_all', name:'All'}, {id:'g_family', name:'Family'}, {id:'g_friends', name:'Friends'}],
+    contacts: [
+      {id: genId(), name:'John Doe', phone:'+91 98765 43210', email:'john@example.com', group:'g_family', note:'College friend', updated: Date.now()},
+      {id: genId(), name:'Amelia Park', phone:'+91 91234 56789', email:'amelia@work.com', group:'g_friends', note:'Work colleague', updated: Date.now()},
+    ]
+  };
+  saveState();
+}
+function genId(){ return 'i'+Math.random().toString(36).slice(2,9) }
+function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+function groupName(id){ const g = state.groups.find(x=>x.id===id); return g ? g.name : 'Ungrouped'; }
+
+/* ---------- Element refs ---------- */
+const groupsListEl = document.getElementById('groupsList');
+const contactsGridEl = document.getElementById('contactsGrid');
+const searchInput = document.getElementById('searchInput');
+const addContactBtn = document.getElementById('addContactBtn');
+const selectedDetail = document.getElementById('selectedDetail');
+const emptyState = document.getElementById('emptyState');
+const sortSelect = document.getElementById('sortSelect');
+
+const contactModalBackdrop = document.getElementById('contactModalBackdrop');
+const contactForm = document.getElementById('contactForm');
+const contactModalTitle = document.getElementById('contactModalTitle');
+const contactIdInput = document.getElementById('contactId');
+const contactName = document.getElementById('contactName');
+const contactPhone = document.getElementById('contactPhone');
+const contactEmail = document.getElementById('contactEmail');
+const contactGroupSelect = document.getElementById('contactGroup');
+const contactNote = document.getElementById('contactNote');
+const contactCancel = document.getElementById('contactCancel');
+
+const groupModalBackdrop = document.getElementById('groupModalBackdrop');
+const groupForm = document.getElementById('groupForm');
+const groupEditId = document.getElementById('groupEditId');
+const groupEditName = document.getElementById('groupEditName');
+const groupCancel = document.getElementById('groupCancel');
+
+/* ---------- Renderers ---------- */
+let activeGroupId = null;
+let selectedContactId = null;
+
+function render(){
+  if(!state.groups.find(g=>g.id==='g_all')) state.groups.unshift({id:'g_all', name:'All'});
+  renderGroups();
+  renderContacts();
+}
+
+function renderGroups(){
+  groupsListEl.innerHTML = '';
+  state.groups.forEach(g=>{
+    const row = document.createElement('div');
+    row.className = 'group-row';
+    const item = document.createElement('div');
+    item.className = 'group-item' + (activeGroupId===g.id ? ' active' : '');
+    item.tabIndex = 0;
+    item.innerHTML = `<div>${escapeHtml(g.name)}</div>`;
+    item.onclick = ()=> { activeGroupId = g.id; render(); };
+    item.onkeydown = (e)=> { if(e.key==='Enter' || e.key===' ') { e.preventDefault(); activeGroupId = g.id; render(); } };
+
+    const controls = document.createElement('div');
+    controls.className = 'group-controls';
+
+    if(g.id !== 'g_all'){
+      const editBtn = document.createElement('button');
+      editBtn.className = 'btn ghost';
+      editBtn.title = 'Edit group';
+      editBtn.textContent = 'Edit';
+      editBtn.onclick = (ev)=>{ ev.stopPropagation(); openEditGroupModal(g.id); };
+      controls.appendChild(editBtn);
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn';
+      delBtn.title = 'Delete group';
+      delBtn.textContent = 'Delete';
+      delBtn.onclick = (ev)=>{ ev.stopPropagation(); deleteGroup(g.id); };
+      controls.appendChild(delBtn);
+    }
+
+    row.appendChild(item);
+    row.appendChild(controls);
+    groupsListEl.appendChild(row);
+  });
+}
+
+function renderContacts(){
+  const q = (searchInput.value||'').trim().toLowerCase();
+  let list = state.contacts.slice();
+
+  if(activeGroupId && activeGroupId!=='g_all'){
+    list = list.filter(c => c.group === activeGroupId);
+  }
+  if(q){
+    list = list.filter(c=>{
+      const gname = (state.groups.find(x=>x.id===c.group)?.name || '').toLowerCase();
+      return (c.name||'').toLowerCase().includes(q) ||
+             (c.phone||'').toLowerCase().includes(q) ||
+             (c.email||'').toLowerCase().includes(q) ||
+             (c.note||'').toLowerCase().includes(q) ||
+             gname.includes(q);
+    });
+  }
+
+  contactsGridEl.innerHTML = '';
+  if(list.length === 0){
+    emptyState.style.display = 'block';
+  } else {
+    emptyState.style.display = 'none';
+  }
+
+  const sortBy = sortSelect.value || 'name';
+  if(sortBy === 'recent') list.sort((a,b)=> b.updated - a.updated);
+  else list.sort((a,b)=> (a.name||'').localeCompare(b.name||''));
+
+  list.forEach(c=>{
+    const el = document.createElement('article');
+    el.className = 'contact-card';
+    el.innerHTML = `
+      <div class="avatar" aria-hidden="true">${escapeHtml((c.name||'')[0] || '?')}</div>
+      <div class="card-body">
+        <div class="name">${escapeHtml(c.name)}</div>
+        <div class="meta">${escapeHtml(c.phone)} • <span class="muted">${escapeHtml(groupName(c.group))}</span></div>
+      </div>
+      <div class="card-actions">
+        <button class="btn ghost" data-id="${c.id}" title="View">View</button>
+        <button class="btn" data-id="${c.id}" title="Edit">Edit</button>
+      </div>
+    `;
+    el.querySelectorAll('button').forEach(btn=>{
+      const id = btn.dataset.id;
+      if(btn.title === 'View') btn.onclick = ()=> viewContact(id);
+      else btn.onclick = ()=> openEditContactModal(id);
+    });
+    contactsGridEl.appendChild(el);
+  });
+}
+
+/* ---------- Contact modal / actions ---------- */
+function populateContactGroupOptions(selectedId){
+  contactGroupSelect.innerHTML = '';
+  state.groups.forEach(g=>{
+    const opt = document.createElement('option');
+    opt.value = g.id;
+    opt.textContent = g.name;
+    if(g.id === selectedId) opt.selected = true;
+    contactGroupSelect.appendChild(opt);
+  });
+}
+
+function openAddContactModal(){
+  contactModalTitle.textContent = 'Add Contact';
+  contactIdInput.value = '';
+  contactName.value = '';
+  contactPhone.value = '';
+  contactEmail.value = '';
+  contactNote.value = '';
+  populateContactGroupOptions();
+  openModal(contactModalBackdrop);
+}
+function openEditContactModal(id){
+  const c = state.contacts.find(x=>x.id===id);
+  if(!c) return;
+  contactModalTitle.textContent = 'Edit Contact';
+  contactIdInput.value = c.id;
+  contactName.value = c.name || '';
+  contactPhone.value = c.phone || '';
+  contactEmail.value = c.email || '';
+  contactNote.value = c.note || '';
+  populateContactGroupOptions(c.group);
+  openModal(contactModalBackdrop);
+}
+
+contactForm.addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const id = contactIdInput.value;
+  const name = (contactName.value || '').trim();
+  if(!name) { contactName.focus(); return; }
+  const phone = (contactPhone.value||'').trim();
+  const email = (contactEmail.value||'').trim();
+  const group = contactGroupSelect.value || 'g_all';
+  const note = (contactNote.value||'').trim();
+
+  if(id){
+    const c = state.contacts.find(x=>x.id===id);
+    if(!c) return alert('Contact not found');
+    c.name = name; c.phone = phone; c.email = email; c.group = group; c.note = note; c.updated = Date.now();
+  } else {
+    state.contacts.push({ id: genId(), name, phone, email, group, note, updated: Date.now() });
+  }
+  saveState();
+  closeAndRender(contactModalBackdrop);
+});
+
+contactCancel.addEventListener('click', ()=> closeModal(contactModalBackdrop));
+
+/* ---------- Group modal / actions ---------- */
+function openEditGroupModal(groupId){
+  const g = state.groups.find(x=>x.id===groupId);
+  if(!g) return;
+  groupEditId.value = g.id;
+  groupEditName.value = g.name;
+  openModal(groupModalBackdrop);
+}
+groupForm.addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const id = groupEditId.value;
+  const name = (groupEditName.value||'').trim();
+  if(!name) return;
+  if(state.groups.find(g=>g.name.toLowerCase()===name.toLowerCase() && g.id!==id)) { alert('A group with that name exists'); return; }
+  const g = state.groups.find(x=>x.id===id);
+  if(!g) return;
+  g.name = name;
+  saveState();
+  closeAndRender(groupModalBackdrop);
+});
+groupCancel.addEventListener('click', ()=> closeModal(groupModalBackdrop));
+
+/* ---------- Create / delete groups ---------- */
+document.getElementById('createGroupQuick').addEventListener('click', ()=>{
+  const v = (document.getElementById('quickGroupName').value||'').trim();
+  if(!v) return alert('Enter group name');
+  if(state.groups.find(g=>g.name.toLowerCase()===v.toLowerCase())) return alert('Group already exists');
+  const id = 'g_'+Math.random().toString(36).slice(2,7);
+  state.groups.push({ id, name: v });
+  document.getElementById('quickGroupName').value='';
+  saveState(); render();
+});
+document.getElementById('createGroupBtn').addEventListener('click', ()=>{
+  const v = (document.getElementById('groupNameInput').value||'').trim();
+  if(!v) return alert('Enter group name');
+  if(state.groups.find(g=>g.name.toLowerCase()===v.toLowerCase())) return alert('Group already exists');
+  state.groups.push({ id: 'g_'+Math.random().toString(36).slice(2,7), name: v });
+  document.getElementById('groupNameInput').value='';
+  saveState(); render();
+});
+
+function deleteGroup(groupId){
+  const g = state.groups.find(x=>x.id===groupId);
+  if(!g) return;
+  if(!confirm(`Delete group "${g.name}"? Contacts in this group will be moved to "All".`)) return;
+  state.groups = state.groups.filter(x=>x.id!==groupId);
+  state.contacts = state.contacts.map(c => ({ ...c, group: c.group === groupId ? 'g_all' : c.group }));
+  if(activeGroupId === groupId) activeGroupId = 'g_all';
+  saveState();
+  render();
+}
+
+/* ---------- Contact view / delete ---------- */
+function viewContact(id){
+  const c = state.contacts.find(x=>x.id===id);
+  if(!c) return;
+  selectedContactId = id;
+  selectedDetail.innerHTML = `
+    <div style="padding:8px">
+      <div class="name">${escapeHtml(c.name)}</div>
+      <div class="muted">${escapeHtml(c.phone)} • ${escapeHtml(c.email || '')}</div>
+      <div style="margin-top:10px" class="muted">Group: ${escapeHtml(groupName(c.group))}</div>
+      <div style="margin-top:10px">${escapeHtml(c.note || '')}</div>
+      <div style="margin-top:12px" class="flex">
+        <button class="btn" onclick="openEditContactModal('${c.id}')">Edit</button>
+        <button class="btn ghost" onclick="deleteContact('${c.id}')">Delete</button>
+      </div>
+    </div>
+  `;
+}
+function deleteContact(id){
+  if(!confirm('Delete this contact?')) return;
+  state.contacts = state.contacts.filter(x=>x.id!==id);
+  saveState();
+  selectedDetail.textContent = 'No contact selected — click a contact to view details.';
+  render();
+}
+
+/* ---------- Export / Import, Theme, wiring ---------- */
+function exportJSON(){
+  const data = JSON.stringify(state, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'contacts-export.json'; a.click();
+  URL.revokeObjectURL(url);
+}
+function importJSON(){
+  const input = document.createElement('input');
+  input.type='file';
+  input.accept='.json,application/json';
+  input.onchange = e=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ev=>{
+      try{
+        const parsed = JSON.parse(ev.target.result);
+        if(parsed.contacts && parsed.groups){
+          state = parsed;
+          state.contacts = state.contacts.map(c => ({ ...c, updated: c.updated || Date.now() }));
+          saveState(); render();
+          alert('Imported successfully');
+        } else alert('Invalid file format');
+      }catch(err){ alert('Failed to parse JSON'); }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function setTheme(isLight){ document.body.classList.toggle('light', !!isLight); localStorage.setItem('cb_theme_light', !!isLight); }
+document.getElementById('lightTheme').onclick = ()=> setTheme(true);
+document.getElementById('darkTheme').onclick = ()=> setTheme(false);
+document.getElementById('themeBtn').onclick = ()=> {
+  const isLight = document.body.classList.toggle('light');
+  localStorage.setItem('cb_theme_light', !!isLight);
+};
+if(localStorage.getItem('cb_theme_light') === 'true') document.body.classList.add('light');
+
+document.getElementById('exportBtn').onclick = exportJSON;
+document.getElementById('importBtn').onclick = ()=> alert('Use Import JSON in Settings section');
+document.getElementById('exportAll').onclick = exportJSON;
+document.getElementById('importAll').onclick = ()=> importJSON();
+document.getElementById('refreshBtn').onclick = ()=> render();
+
+addContactBtn.addEventListener('click', openAddContactModal);
+
+/* Search & sort wiring */
+let searchTimer = null;
+searchInput.addEventListener('input', e=>{
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(()=> renderContacts(), 180);
+});
+document.getElementById('clearBtn').onclick = ()=>{ searchInput.value=''; renderContacts(); };
+sortSelect.addEventListener('change', ()=> renderContacts());
+
+/* convenience: close modal and re-render */
+function closeAndRender(backdropEl){
+  closeModal(backdropEl);
+  // slight delay so that modal close completes before re-render updates focus state
+  setTimeout(()=> render(), 220);
+}
+
+/* initial load */
+loadState();
+if(!activeGroupId) activeGroupId = 'g_all';
+render();
+
+</script>
+</body>
+</html>
